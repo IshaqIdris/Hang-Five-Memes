@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hang Five: Meme Edition</title>
+    
+    <!-- Tailwind CSS (Play CDN for browser rendering) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React and ReactDOM -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    
+    <!-- Babel (Translates JSX in the browser) -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body class="bg-slate-950">
+    <!-- This is where the React app will be injected -->
+    <div id="root"></div>
+
+    <!-- The Game Logic -->
+    <script type="text/babel">
+        const { useState, useEffect, useCallback } = React;
+
+        // Curated list of Meme/Urban Dictionary words with their definitions
+        const DICTIONARY_RAW = [
+            "SKIBIDI|Toilet singing head meme.", "RIZZ|Ability to charm.", "GYATT|Surprise for a prominent posterior.", "SIGMA|Lone wolf rebel.", "YEET|Throw with force.", "SUS|Suspicious or imposter.", "BUSSIN|Extremely good.", "BASED|Unapologetically yourself.", "COPIUM|Coping drug.", "TOUCH GRASS|Go outside.",
+            "RICKROLL|Never gonna give you up.", "GIGA CHAD|Hyper masculine meme.", "STONKS|Ironic profit.", "AMOGUS|Among us corrupted.", "MOGGING|Looking superior.", "LOOKSMAX|Maximizing appearance.", "NO CAP|Not lying.", "FR FR|For real for real.", "CHUG JUG|Fortnite healing.", "OHIO|Apocalyptic state.",
+            "POGGERS|Twitch emote for hype.", "KAPPA|Twitch emote for sarcasm.", "MONKAS|Sweating frog emote.", "KEKW|Spanish laughing guy emote.", "SADGE|Depressed frog emote.", "MALDING|Mad and balding.", "HOPIUM|False hope drug.", "DOGE|Shiba inu meme.", "PEPE|Anthropomorphic frog meme.", "TROLLFACE|Grinning troll drawing.",
+            "HARAMBE|Tragic gorilla.", "NYAN CAT|Rainbow flying cat.", "YEETUS|Variation of yeet.", "BRB|Be right back.", "TTYL|Talk to you later.", "LMAO|Laughing my ass off.", "ROFL|Rolling on floor laughing.", "SMH|Shaking my head.", "TBH|To be honest.", "NGL|Not gonna lie.",
+            "IYKYK|If you know you know.", "TLDR|Too long didn't read.", "FOMO|Fear of missing out.", "YOLO|You only live once.", "HODL|Hold crypto.", "MOON|Crypto skyrocketing.", "FUD|Fear uncertainty doubt.", "WAGMI|We are gonna make it.", "NGMI|Not gonna make it.", "PAPER HANDS|Selling early in panic.",
+            "DIAMOND HANDS|Holding assets forever.", "RUG PULL|Crypto scam exit.", "NOOB|New player.", "NERF|Weakening a game item.", "BUFF|Strengthening a game item.", "AGGRO|Enemy attention.", "CAMPING|Hiding in one spot.", "SMURF|Pro player on new account.", "PWNED|Utterly defeated.", "REKT|Wrecked or destroyed.",
+            "AFK|Away from keyboard.", "RNG|Random number generation.", "OP|Overpowered.", "AMA|Ask me anything.", "TIL|Today I learned.", "TIFU|Today I messed up.", "ELI5|Explain like I'm 5.", "SAUCE|Source for content.", "KARMA|Reddit points.", "UPVOTE|Positive Reddit rating.",
+            "DOWNVOTE|Negative Reddit rating.", "SHADOWBAN|Hidden platform ban.", "VIBE CHECK|Spontaneous mood assessment.", "SNATCHED|Looking flawlessly styled.", "SALTY|Bitter over minor loss.", "SAVAGE|Ruthlessly bold.", "THICC|Curvaceous figure.", "GUCCI|All good.", "DOPE|Very cool.", "BOP|Catchy song.",
+            "LIT|Exciting and energetic.", "FAM|Close friends group.", "BET|Agreement or confirmation.", "SHEESH|Exclamation of hype.", "BRUH|Reaction of disappointment.", "GHOSTED|Ignored without explanation.", "SHOOK|Profoundly surprised.", "SIMP|Excessively desperate for affection.", "STAN|Obsessive fan.", "TEA|Gossip or drama.",
+            "FYP|TikTok for you page.", "POV|Point of view.", "DUET|Side by side video.", "STITCH|Clipped video reaction.", "OOMF|One of my followers.", "MUTUALS|Following each other.", "RATIO|More replies than likes.", "VALID|Understandable and accepted.", "RENT FREE|Stuck in your head.", "MAIN CHARACTER|Protagonist syndrome.",
+            "PICK ME|Begging for attention.", "BASIC|Unoriginal mainstream tastes.", "DRIP|Fashion sense.", "FLEX|Showing off wealth.", "YEETED|Thrown past tense.", "CHEEKY|Amusingly disrespectful.", "BIG YIKES|Severe embarrassment.", "WEIRD FLEX|Bragging about odd things.", "OK BOOMER|Dismissing older generation.", "KAREN|Entitled complaining woman.",
+            "CHAD|Alpha male stereotype.", "INCEL|Involuntarily celibate.", "DOOMSCROLL|Endless negative news scrolling.", "BINGE|Consuming media non-stop.", "SPOILER|Revealing plot points.", "CLOUT|Social media fame.", "CANCELLED|Boycotted public figure.", "GASLIGHT|Manipulating someone's sanity.", "GATEKEEP|Controlling community access.", "GIRLBOSS|Successful dominant woman.",
+            "CRINGE|Second-hand embarrassment.", "EDGELORD|Intentionally offensive person.", "NORMIE|Mainstream taste person.", "SHITPOST|Low quality ironic post.", "COP PASTA|Copy pasted text block.", "GALAXY BRAIN|Escalating intelligence meme.", "BIG MOOD|Highly relatable feeling.", "CAPPED|Lied about something.", "SLAPS|Exceptionally good music.", "MID|Painfully average.",
+            "GOAT|Greatest of all time.", "WIN|A victory.", "LOSS|A defeat.", "FINNA|Going to do something.", "FLAMING|Aggressive online insults.", "SWAT|Calling police on streamers.", "DOX|Revealing private info.", "HACKERMAN|Fake tech genius meme.", "STONER|Enthusiast of green herbs.", "WEEB|Obsessed with Japanese culture.",
+            "OTAKU|Anime and manga fanatic.", "WAIFU|Fictional anime wife.", "HUSBANDO|Fictional anime husband.", "KAWAII|Japanese culture of cuteness.", "SENPAI|Upperclassman or mentor.", "TSUNDERE|Hostile but secretly sweet.", "YANDERE|Sweet but violently possessive.", "MECHA|Giant robot genre.", "ISEKAI|Transported to another world.", "GATCHA|Random virtual item drops.",
+            "PAY TO WIN|Buying unfair advantage.", "FREE TO PLAY|Costs nothing to download.", "DLC|Downloadable extra content.", "EASTER EGG|Hidden developer joke.", "GLITCH|Software bug.", "EXPLOIT|Abusing game bugs.", "SPEEDRUN|Beating games very fast.", "TAS|Tool assisted speedrun.", "NO HIT|Taking zero damage run.", "PERMADEATH|Permanent character death.",
+            "ROGUE LIKE|Random levels permadeath game.", "METROIDVANIA|Exploration based game genre.", "SOULSLIKE|Punishingly difficult game genre.", "GANK|Multiple players jumping one.", "KITING|Attacking while backing up.", "MIN MAX|Optimizing a single stat.", "SQUISHY|Low health character.", "TANK|High health protector.", "HEALER|Health restoring teammate.", "DPS|Damage per second role.",
+            "NPC|Blindly follows trends.", "BOSS|Strong end of level enemy.", "MINIBOSS|Mid level strong enemy.", "HITBOX|Collision detection geometry.", "FRAMES|Animation still images.", "LAG|Network delay.", "PING|Network latency measurement.", "BOT|Automated player program.", "AIMBOT|Auto aiming cheat.", "WALLHACK|Seeing through walls cheat.",
+            "ESP|Extra sensory cheat info.", "BAN|Revoked server access.", "KICK|Forcibly removed from server.", "MUTE|Silenced chat abilities.", "MOD|Fan modification of game.", "SKIN|Cosmetic character change.", "BATTLE PASS|Tiered cosmetic rewards.", "LOOT BOX|Randomized virtual crate.", "WHALE|Massive microtransaction spender.", "SMASH|Finding someone attractive.",
+            "PASS|Not finding someone attractive.", "GYM BRO|Stereotypical muscular male.", "NATTY|Natural bodybuilder.", "JUICED|Using steroids.", "GAINS|Muscle growth.", "SWOLE|Highly muscular.", "BULKING|Eating surplus for muscle.", "CUTTING|Dieting to show muscle.", "CHEAT DAY|Breaking diet for a day.", "MACROS|Fats carbs and proteins.",
+            "PERSONAL RECORD|Heaviest successful lift.", "REP|Single exercise motion.", "SET|Group of exercise reps.", "FORM|Proper lifting technique.", "SPOT|Assisting a lifter.", "DEADLIFT|Lifting weight off ground.", "SQUAT|Lowering and raising hips.", "BENCH PRESS|Lying upper body lift.", "CURL|Bicep isolation exercise.", "CARDIO|Heart rate elevating exercise.",
+            "CROSSFIT|Intense varied fitness regimen.", "VEGAN|No animal products.", "VEGETARIAN|No meat eater.", "PESCATARIAN|Eats fish not meat.", "KETO|High fat low carb diet.", "PALEO|Caveman style diet.", "GLUTEN FREE|No wheat proteins.", "ORGANIC|No artificial chemicals.", "GMO|Genetically modified food.", "SUPERFOOD|Highly nutritious food.",
+            "SMOOTHIE|Blended fruit drink.", "MATCHA|Powdered green tea.", "BOBA|Tapioca pearls in tea.", "BARISTA|Coffee preparer.", "ESPRESSO|Concentrated coffee shot.", "LATTE|Espresso and steamed milk.", "CAPPUCCINO|Espresso and milk foam.", "MOCHA|Chocolate latte.", "AMERICANO|Diluted espresso.", "COLD BREW|Cold steeped coffee.",
+            "POUR OVER|Manually filtered coffee.", "FRENCH PRESS|Plunger coffee maker.", "DECAF|Caffeine free coffee.", "VINTAGE|High quality older items.", "THRIFTING|Second hand shopping.", "HAUL|Showcasing purchased items.", "UNBOXING|Opening new products.", "ASMR|Tingling audio response.", "MUKBANG|Eating food on camera.", "VLOG|Video daily journal.",
+            "PODCAST|Audio talk show.", "STREAMER|Live video broadcaster.", "VTUBER|Virtual avatar streamer.", "INFLUENCER|Social media personality.", "COLLAB|Collaboration between creators.", "SPONSOR|Paid advertisement spot.", "SHOUTOUT|Promoting another creator.", "GIVEAWAY|Free item contest.", "CLICKBAIT|Misleading thumbnail or title.", "THUMBNAIL|Video preview image.",
+            "ALGORITHM|Code dictating content visibility.", "ENGAGEMENT|Likes comments and shares.", "REACH|Unique viewers metric.", "IMPRESSIONS|Total times content shown.", "CONVERSION|Viewers turning to buyers.", "AFFILIATE|Commission based links.", "MERCH|Creator merchandise.", "PATREON|Fan funding platform.", "ONLYFANS|Subscription content platform.", "DISCORD|Chat server app.",
+            "SUBREDDIT|Reddit community board.", "THREAD|Forum topic discussion.", "FORUM|Online discussion site.", "WIKI|Collaborative information database.", "BLOG|Written web log.", "NEWSLETTER|Email content delivery.", "ZINE|Small circulation magazine.", "MANGA|Japanese comic books.", "COMIC|Sequential art stories.", "GRAPHIC NOVEL|Long form comic book.",
+            "COSPLAY|Dressing as characters.", "CONVENTION|Large fan gathering.", "PANEL|Discussion event at convention.", "MEETUP|Small fan gathering.", "LAN PARTY|Local network gaming.", "ESPORTS|Competitive video gaming.", "TOURNAMENT|Bracketed competition.", "BRACKET|Tournament advancement tree.", "PRIZE POOL|Total tournament winnings.", "ROSTER|Team player list.",
+            "DRAFT|Selecting team members.", "META|Most effective tactic available.", "TIER LIST|Ranking characters or items.", "PATCH NOTES|Game update details.", "HOTFIX|Rapid emergency game update.", "MAINTENANCE|Server downtime for fixes.", "SERVER|Computer hosting the game.", "CLIENT|Your local game software.", "HOST|Player running the server.", "PEER TO PEER|Direct player connection.",
+            "MATCHMAKING|Finding online opponents.", "RANKED|Competitive gaming mode.", "CASUAL|Non competitive gaming mode.", "LOBBY|Pre game waiting area.", "QUEUE|Waiting line for match.", "ELO|Skill rating system.", "MMR|Matchmaking rating.", "SMURFING|Pro in low ranks.", "BOOSTING|Paying for rank ups.", "CARRY|Doing all the work.",
+            "FEEDING|Dying intentionally to enemies.", "THROWING|Losing the game on purpose.", "GRIEFING|Intentionally annoying teammates.", "TOXIC|Hostile and abusive behavior.", "SALTY|Angry over a loss.", "TILTED|Playing worse due to anger.", "TRYHARD|Playing overly seriously.", "SWEAT|Another term for tryhard.", "CASUAL|Playing for fun only.", "HARDCORE|Playing optimally and seriously.",
+            "SPEEDRUNNER|Player racing the clock.", "GLITCHLESS|Speedrun without bugs.", "ANY PERCENT|Beating game as fast as possible.", "HUNDO PERCENT|Completing everything in game.", "WR|World record.", "PB|Personal best time.", "SPLITS|Segment times in speedrun.", "ROUTE|Planned path for speedrun.", "SKIP|Bypassing a section of game.", "OOB|Out of bounds exploit.",
+            "CLIP|Short gameplay video.", "HIGHLIGHT|Best moment compilation.", "MONTAGE|Edited clips with music.", "FRAG MOVIE|First person shooter montage.", "EDIT|Highly stylized fan video.", "AMV|Anime music video.", "FAN CAM|Focused video on one celebrity.", "FANFIC|Fan written stories.", "SHIP|Endorsing a romantic pairing.", "OTP|One true pairing.",
+            "CANON|Official story lore.", "HEADCANON|Personal fan theory.", "AU|Alternate universe story.", "CROSSOVER|Mixing two different worlds.", "LORE|Background story details.", "WORLD BUILDING|Creating fictional universe.", "INFODUMP|Massive drop of story info.", "RETCON|Retroactive continuity change.", "REBOOT|Restarting a franchise.", "REMAKE|Rebuilding game from scratch.",
+            "REMASTER|Upgrading game graphics.", "PORT|Moving game to new system.", "EMULATOR|Software mimicking older console.", "ROM|Game file for emulator.", "PIRACY|Illegal software downloading.", "CRACK|Bypassing software DRM.", "TORRENT|Peer to peer file sharing.", "SEEDER|Uploading a shared file.", "LEECHER|Downloading without sharing.", "VPN|Virtual private network.",
+            "PROXY|Server acting as middleman.", "FIREWALL|Network security barrier.", "MALWARE|Malicious software.", "VIRUS|Self replicating bad code.", "TROJAN|Disguised malicious software.", "RANSOMWARE|Software demanding money.", "PHISHING|Fake login scam.", "SCAM|Fraudulent internet scheme.", "SPAM|Unwanted bulk messages.", "BOTNET|Network of infected computers.",
+            "DDOS|Overwhelming a server with traffic.", "HACK|Unauthorized system access.", "BREACH|Data security failure.", "LEAK|Releasing private information.", "ZERO DAY|Unpatched software vulnerability."
+        ];
+        const DICTIONARY = DICTIONARY_RAW.map(s => {
+            const splitIndex = s.indexOf('|');
+            return {
+                word: s.substring(0, splitIndex),
+                hint: s.substring(splitIndex + 1)
+            };
+        });
+
+        const MAX_MISTAKES = 5;
+
+        const KEYBOARD_ROWS = [
+          ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'],
+          ['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L'],
+          ['Z', 'X', 'C', 'V', 'B', 'N', 'M']
+        ];
+
+        // Daily Word Logic
+        const getDailyWordIndex = () => {
+            const epoch = new Date('2024-01-01T00:00:00').valueOf();
+            const now = new Date();
+            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).valueOf();
+            return Math.floor((today - epoch) / 86400000) % DICTIONARY.length;
+        };
+
+        const getTodayDateStr = () => new Date().toLocaleDateString();
+
+        function App() {
+          const dailyIndex = getDailyWordIndex();
+          const todayWord = DICTIONARY[dailyIndex];
+
+          const [currentEntry, setCurrentEntry] = useState(todayWord);
+          const [guessedLetters, setGuessedLetters] = useState(() => {
+              const saved = localStorage.getItem('hangFiveState');
+              if (saved) {
+                  const parsed = JSON.parse(saved);
+                  if (parsed.date === getTodayDateStr()) return new Set(parsed.guessedLetters);
+              }
+              return new Set();
+          });
+          const [mistakes, setMistakes] = useState(() => {
+              const saved = localStorage.getItem('hangFiveState');
+              if (saved) {
+                  const parsed = JSON.parse(saved);
+                  if (parsed.date === getTodayDateStr()) return parsed.mistakes;
+              }
+              return 0;
+          });
+          const [gameStatus, setGameStatus] = useState(() => {
+              const saved = localStorage.getItem('hangFiveState');
+              if (saved) {
+                  const parsed = JSON.parse(saved);
+                  if (parsed.date === getTodayDateStr()) return parsed.gameStatus;
+              }
+              return 'playing';
+          });
+          const [copied, setCopied] = useState(false);
+          const [timeLeft, setTimeLeft] = useState('');
+          const [showHelp, setShowHelp] = useState(false);
+
+          // Show help modal on first visit
+          useEffect(() => {
+              if (!localStorage.getItem('hangFiveVisited')) {
+                  setShowHelp(true);
+                  localStorage.setItem('hangFiveVisited', 'true');
+              }
+          }, []);
+
+          useEffect(() => {
+              localStorage.setItem('hangFiveState', JSON.stringify({
+                  date: getTodayDateStr(),
+                  guessedLetters: Array.from(guessedLetters),
+                  mistakes,
+                  gameStatus
+              }));
+          }, [guessedLetters, mistakes, gameStatus]);
+
+          const guess = useCallback((letter) => {
+            if (gameStatus !== 'playing' || guessedLetters.has(letter)) return;
+
+            setGuessedLetters((prev) => {
+              const newGuesses = new Set(prev);
+              newGuesses.add(letter);
+              return newGuesses;
+            });
+
+            if (!currentEntry.word.includes(letter)) {
+              setMistakes((prev) => {
+                const newMistakes = prev + 1;
+                if (newMistakes >= MAX_MISTAKES) {
+                  setGameStatus('lost');
+                }
+                return newMistakes;
+              });
+            }
+          }, [currentEntry.word, gameStatus, guessedLetters]);
+
+          useEffect(() => {
+            if (gameStatus !== 'playing') return;
+
+            const isWinner = currentEntry.word.split('').every(
+              (char) => char === ' ' || guessedLetters.has(char)
+            );
+
+            if (isWinner) {
+              setGameStatus('won');
+            }
+          }, [guessedLetters, currentEntry.word, gameStatus]);
+
+          useEffect(() => {
+            const handleKeyDown = (e) => {
+              const key = e.key.toUpperCase();
+              if (/^[A-Z]$/.test(key)) {
+                guess(key);
+              }
+            };
+
+            window.addEventListener('keydown', handleKeyDown);
+            return () => window.removeEventListener('keydown', handleKeyDown);
+          }, [guess, gameStatus]);
+
+          useEffect(() => {
+            if (gameStatus === 'playing') return;
+            const timer = setInterval(() => {
+                const now = new Date();
+                const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+                const diff = tomorrow - now;
+                const h = Math.floor((diff / (1000 * 60 * 60)) % 24).toString().padStart(2, '0');
+                const m = Math.floor((diff / 1000 / 60) % 60).toString().padStart(2, '0');
+                const s = Math.floor((diff / 1000) % 60).toString().padStart(2, '0');
+                setTimeLeft(`${h}:${m}:${s}`);
+            }, 1000);
+            return () => clearInterval(timer);
+          }, [gameStatus]);
+
+          const shareResult = () => {
+              const dayNumber = dailyIndex + 1;
+              const winText = gameStatus === 'won' ? '🔥 BASED (WIN)' : '💀 CRINGE (LOSS)';
+              const livesLeft = MAX_MISTAKES - mistakes;
+              
+              // Emojis for lives: green for remaining, red for lost
+              const livesVisual = Array(MAX_MISTAKES).fill('')
+                  .map((_, i) => i < livesLeft ? '🟩' : '🟥')
+                  .join('');
+
+              // Emojis for the word shape (keeps length hidden but shows structure)
+              const wordVisual = currentEntry.word.split('')
+                  .map(char => char === ' ' ? ' ' : '🟦')
+                  .join('');
+
+              const text = `Hang Five: Meme Edition #${dayNumber}\n${winText}\nLives: ${livesVisual}\nWord: ${wordVisual}\nhttps://yourusername.github.io/hang-five`;
+              
+              const textArea = document.createElement("textarea");
+              textArea.value = text;
+              document.body.appendChild(textArea);
+              textArea.select();
+              try {
+                  document.execCommand('copy');
+                  setCopied(true);
+                  setTimeout(() => setCopied(false), 2000);
+              } catch (err) {
+                  console.error('Copy failed', err);
+              }
+              document.body.removeChild(textArea);
+          };
+
+          const renderHangman = () => {
+            return (
+              <svg viewBox="0 0 200 250" className="w-48 h-64 md:w-56 md:h-72 stroke-emerald-400 drop-shadow-[0_0_8px_rgba(52,211,153,0.8)]">
+                {mistakes >= 1 && (
+                  <path d="M20,240 L180,240 M60,240 L60,20 L140,20 L140,40" strokeWidth="6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                )}
+                {mistakes >= 2 && (
+                  <circle cx="140" cy="70" r="30" strokeWidth="6" fill="none" />
+                )}
+                {mistakes >= 3 && (
+                  <line x1="140" y1="100" x2="140" y2="160" strokeWidth="6" strokeLinecap="round" />
+                )}
+                {mistakes >= 4 && (
+                  <path d="M100,120 L140,140 L180,120" strokeWidth="6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                )}
+                {mistakes >= 5 && (
+                  <React.Fragment>
+                    <path d="M110,210 L140,160 L170,210" strokeWidth="6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                    <path d="M125,60 L135,70 M135,60 L125,70" strokeWidth="4" fill="none" strokeLinecap="round" />
+                    <path d="M145,60 L155,70 M155,60 L145,70" strokeWidth="4" fill="none" strokeLinecap="round" />
+                  </React.Fragment>
+                )}
+              </svg>
+            );
+          };
+
+          return (
+            <div className="min-h-screen text-slate-200 flex flex-col items-center justify-center p-4 font-mono selection:bg-emerald-500 selection:text-slate-900">
+              <div className="text-center mb-6 relative w-full max-w-4xl flex justify-center items-center">
+                <div>
+                  <h1 className="text-4xl md:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-cyan-400 drop-shadow-sm tracking-tighter uppercase">
+                    Hang Five
+                  </h1>
+                  <p className="text-emerald-500/80 font-semibold tracking-widest text-sm mt-1">
+                    /// URBAN DICTIONARY EDITION
+                  </p>
+                </div>
+                <button 
+                  onClick={() => setShowHelp(true)}
+                  className="absolute right-4 md:right-0 w-10 h-10 flex items-center justify-center rounded-full bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-emerald-400 transition-colors border border-slate-700 font-bold"
+                  aria-label="How to play"
+                >
+                  ?
+                </button>
+              </div>
+
+              <div className="flex flex-col md:flex-row gap-8 items-center max-w-4xl w-full justify-center">
+                <div className="bg-slate-900/50 border border-slate-800 p-6 rounded-2xl flex flex-col items-center relative shadow-2xl shadow-emerald-900/10">
+                  <div className="absolute top-4 right-4 bg-slate-800 px-3 py-1 rounded-full text-xs font-bold flex items-center gap-2">
+                    <span className={mistakes >= 4 ? 'text-red-400' : 'text-emerald-400'}>
+                      {MAX_MISTAKES - mistakes} LIVES
+                    </span>
+                    <div className="flex gap-1">
+                      {[...Array(MAX_MISTAKES)].map((_, i) => (
+                        <div 
+                          key={i} 
+                          className={`w-2 h-2 rounded-full ${i < mistakes ? 'bg-red-500 shadow-[0_0_5px_red]' : 'bg-emerald-500 shadow-[0_0_5px_#10b981]'}`}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                  {renderHangman()}
+                </div>
+
+                <div className="flex flex-col items-center flex-1 w-full max-w-xl">
+                  <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 mb-8 w-full relative">
+                    <span className="absolute -top-3 left-4 bg-slate-950 text-slate-400 text-xs px-2 font-bold tracking-widest border border-slate-800 rounded">
+                      DEFINITION
+                    </span>
+                    <p className="text-slate-300 italic text-center text-sm md:text-base leading-relaxed">
+                      "{currentEntry.hint}"
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap justify-center gap-2 md:gap-4 mb-10">
+                    {currentEntry.word.split('').map((char, index) => {
+                      if (char === ' ') return <div key={index} className="w-4 md:w-8"></div>;
+                      const isRevealed = guessedLetters.has(char) || gameStatus === 'lost';
+                      const isMissed = gameStatus === 'lost' && !guessedLetters.has(char);
+
+                      return (
+                        <span 
+                          key={index} 
+                          className={`
+                            w-10 h-12 md:w-14 md:h-16 flex items-center justify-center 
+                            text-2xl md:text-4xl font-black rounded-lg
+                            border-b-4 uppercase transition-all duration-300
+                            ${isRevealed 
+                              ? 'bg-slate-800 text-slate-100 border-emerald-500 shadow-[0_4px_15px_rgba(16,185,129,0.2)]' 
+                              : 'bg-slate-900/50 text-transparent border-slate-700'
+                            }
+                            ${isMissed ? 'text-red-400 border-red-500' : ''}
+                          `}
+                        >
+                          {isRevealed ? char : '_'}
+                        </span>
+                      );
+                    })}
+                  </div>
+
+                  {gameStatus === 'playing' ? (
+                    <div className="flex flex-col gap-2 w-full max-w-md">
+                      {KEYBOARD_ROWS.map((row, rowIndex) => (
+                        <div key={rowIndex} className="flex justify-center gap-1.5 md:gap-2">
+                          {row.map((key) => {
+                            const isGuessed = guessedLetters.has(key);
+                            const isCorrect = isGuessed && currentEntry.word.includes(key);
+                            const isWrong = isGuessed && !currentEntry.word.includes(key);
+
+                            return (
+                              <button
+                                key={key}
+                                onClick={() => guess(key)}
+                                disabled={isGuessed}
+                                className={`
+                                  h-12 flex-1 md:flex-none md:w-10 md:h-12 rounded shadow-sm
+                                  text-sm md:text-lg font-bold transition-all
+                                  active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed
+                                  ${!isGuessed ? 'bg-slate-800 hover:bg-slate-700 text-slate-200 border-b-2 border-slate-900 hover:-translate-y-1' : ''}
+                                  ${isCorrect ? 'bg-emerald-900/50 text-emerald-400 border border-emerald-800/50' : ''}
+                                  ${isWrong ? 'bg-red-900/20 text-red-500/50 border border-red-900/20' : ''}
+                                `}
+                              >
+                                {key}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="flex flex-col items-center animate-in fade-in slide-in-from-bottom-4 duration-500 w-full">
+                      <h2 className={`text-4xl font-black mb-2 tracking-tight ${gameStatus === 'won' ? 'text-emerald-400' : 'text-red-500'}`}>
+                        {gameStatus === 'won' ? 'BASED. YOU WIN.' : 'CRINGE. YOU LOST.'}
+                      </h2>
+                      <p className="text-slate-400 mb-6 text-center">
+                        The word was: <span className="text-white font-bold">{currentEntry.word}</span>
+                      </p>
+                      
+                      <div className="bg-slate-900 border border-slate-800 p-6 rounded-xl flex flex-col items-center gap-4 w-full max-w-sm shadow-xl">
+                          <div className="text-center">
+                              <p className="text-slate-400 text-sm font-bold tracking-widest uppercase mb-1">Next Word In</p>
+                              <p className="text-3xl font-mono text-white tracking-widest">{timeLeft || '00:00:00'}</p>
+                          </div>
+                          
+                          <button
+                            onClick={shareResult}
+                            className="w-full py-4 mt-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black rounded-xl uppercase tracking-widest shadow-[0_0_20px_rgba(52,211,153,0.4)] transition-all active:scale-95 flex items-center justify-center gap-2"
+                          >
+                            {copied ? 'COPIED TO CLIPBOARD!' : 'SHARE RESULT'}
+                          </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Help Modal */}
+              {showHelp && (
+                <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-200">
+                  <div className="bg-slate-900 border border-slate-700 rounded-2xl p-6 md:p-8 max-w-md w-full relative shadow-2xl shadow-emerald-900/20 slide-in-from-bottom-4 animate-in duration-300">
+                    <button 
+                      onClick={() => setShowHelp(false)}
+                      className="absolute top-4 right-4 text-slate-400 hover:text-white font-bold w-8 h-8 flex items-center justify-center rounded-full hover:bg-slate-800 transition-colors"
+                    >
+                      ✕
+                    </button>
+                    <h2 className="text-2xl font-black text-emerald-400 uppercase tracking-widest mb-4 border-b border-slate-800 pb-4">
+                      How To Play
+                    </h2>
+                    <ul className="space-y-4 text-slate-300 text-sm md:text-base">
+                      <li className="flex gap-3">
+                        <span className="text-emerald-500 font-bold">1.</span>
+                        <p>Read the <strong>Urban Dictionary definition</strong> or <strong>meme description</strong> at the top.</p>
+                      </li>
+                      <li className="flex gap-3">
+                        <span className="text-emerald-500 font-bold">2.</span>
+                        <p>Guess the word by typing or clicking the letters on the keyboard.</p>
+                      </li>
+                      <li className="flex gap-3">
+                        <span className="text-emerald-500 font-bold">3.</span>
+                        <p>You have <strong>5 lives</strong>. Each wrong letter draws part of the Hangman and costs you a life.</p>
+                      </li>
+                      <li className="flex gap-3">
+                        <span className="text-emerald-500 font-bold">4.</span>
+                        <p>A new word is available every day!</p>
+                      </li>
+                    </ul>
+                    <button 
+                      onClick={() => setShowHelp(false)}
+                      className="w-full mt-8 py-3 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black rounded-xl uppercase tracking-widest transition-all active:scale-95"
+                    >
+                      Let's Go
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
